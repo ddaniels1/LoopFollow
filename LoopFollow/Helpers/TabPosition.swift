@@ -81,7 +81,7 @@ enum TabItem: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .home: return "house"
         case .alarms: return "alarm"
-        case .remote: return "antenna.radiowaves.left.and.right"
+        case .remote: return "av.remote"
         case .nightscout: return "safari"
         case .snoozer: return "zzz"
         case .treatments: return "cross.case"

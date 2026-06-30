@@ -67,6 +67,37 @@ extension Storage {
         debugLogLevel.value = true
     }
 
+    func migrateStep10() {
+        let isOldDefaultTabLayout =
+            homePosition.value == .position1 &&
+            alarmsPosition.value == .position2 &&
+            snoozerPosition.value == .position3 &&
+            nightscoutPosition.value == .position4 &&
+            remotePosition.value.normalized == .menu
+
+        guard isOldDefaultTabLayout else { return }
+
+        LogManager.shared.log(category: .general, message: "Running migrateStep10 — moving Remote next to Nightscout in the tab bar")
+        snoozerPosition.value = .menu
+        nightscoutPosition.value = .position3
+        remotePosition.value = .position4
+    }
+
+    func migrateStep11() {
+        let isCurrentDefaultTabLayout =
+            homePosition.value == .position1 &&
+            alarmsPosition.value == .position2 &&
+            snoozerPosition.value.normalized == .menu &&
+            nightscoutPosition.value == .position3 &&
+            remotePosition.value == .position4
+
+        guard isCurrentDefaultTabLayout else { return }
+
+        LogManager.shared.log(category: .general, message: "Running migrateStep11 — moving Snoozer into Alarms tab slot")
+        alarmsPosition.value = .menu
+        snoozerPosition.value = .position2
+    }
+
     func migrateStep6() {
         // APNs credential separation
         LogManager.shared.log(category: .general, message: "Running migrateStep6 — APNs credential separation")

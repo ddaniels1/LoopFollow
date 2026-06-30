@@ -697,6 +697,16 @@ class MainViewController: UIViewController, ChartViewDelegate, UNUserNotificatio
             Storage.shared.migrateStep9()
             Storage.shared.migrationStep.value = 9
         }
+
+        if Storage.shared.migrationStep.value < 10 {
+            Storage.shared.migrateStep10()
+            Storage.shared.migrationStep.value = 10
+        }
+
+        if Storage.shared.migrationStep.value < 11 {
+            Storage.shared.migrateStep11()
+            Storage.shared.migrationStep.value = 11
+        }
     }
 
     @objc func appDidBecomeActive() {
