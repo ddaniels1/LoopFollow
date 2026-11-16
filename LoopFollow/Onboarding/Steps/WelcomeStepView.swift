@@ -17,7 +17,7 @@ struct WelcomeStepView: View {
                     .frame(height: 160)
                     .opacity(animate || reduceMotion ? 1 : 0)
 
-                Text("Welcome to LoopFollow")
+                Text("Welcome to \(Bundle.main.displayName)")
                     .font(.largeTitle.weight(.bold))
                     .multilineTextAlignment(.center)
 

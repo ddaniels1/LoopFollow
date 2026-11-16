@@ -123,6 +123,11 @@ struct LoopFollowLogo: View {
                 .frame(width: size * 0.879, height: size * 0.195)
                 .offset(y: size * 0.184)
                 .blur(radius: size * 0.002)
+
+            // Center initial, matching the custom app icon.
+            Text("O")
+                .font(.system(size: size * 0.41, weight: .heavy))
+                .foregroundColor(darkBlue)
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
