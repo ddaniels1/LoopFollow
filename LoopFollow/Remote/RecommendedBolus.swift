@@ -23,6 +23,8 @@ enum RecommendedBolus {
         let sentBolus = Storage.shared.remoteBolusHistory.value.map(\.date).max()
         let sentMeal = Storage.shared.remoteMealHistory.value.filter { $0.bolus > 0 }.map(\.date).max()
         let sent = [sentBolus, sentMeal].compactMap { $0?.timeIntervalSince1970 }.max()
-        return [nightscout, sent].compactMap { $0 }.max()
+        // A send that ended without an answer is not in the history, but may have been delivered.
+        let tracked = Storage.shared.remoteBolusStatus.value.flatMap { $0.mayHaveBeenDelivered ? $0.sentAt.timeIntervalSince1970 : nil }
+        return [nightscout, sent, tracked].compactMap { $0 }.max()
     }
 }

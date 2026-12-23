@@ -110,6 +110,7 @@ final class RemoteCommandTracker: ObservableObject {
     /// Returns true when the push resolved a pending command.
     @discardableResult
     func handleNotification(userInfo: [AnyHashable: Any]) -> Bool {
+        if self === Self.shared { RemoteBolusTracker.shared.handleNotification(userInfo: userInfo) }
         guard let resolution = trioAcks.resolution(for: userInfo)
             ?? LoopCarbAckAdapter.resolution(for: userInfo)
             ?? LoopProfileAckAdapter.resolution(for: userInfo, pendingKeys: pendingKeys)

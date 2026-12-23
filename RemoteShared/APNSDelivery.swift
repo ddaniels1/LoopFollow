@@ -9,6 +9,26 @@ enum APNSDelivery {
     /// The largest payload APNs accepts.
     static let maxPayloadBytes = 4096
 
+    static let notConnectedMessage = "No internet connection. The command was not sent."
+    private static let sendFailedPrefix = "Failed to send push notification: "
+    private static let noResponseMessage = "Failed to get a valid HTTP response."
+
+    /// True when a failed send ended without an answer from APNs, so the push may have gone out anyway.
+    static func mayHaveBeenSent(despite error: String?) -> Bool {
+        guard let error else { return true }
+        return error.hasPrefix(sendFailedPrefix) || error == noResponseMessage
+    }
+
+    /// The message for a send that ended in `error`: definite only when no connection was ever made.
+    static func message(for error: Error) -> String {
+        switch (error as? URLError)?.code {
+        case .notConnectedToInternet, .dataNotAllowed, .cannotFindHost, .cannotConnectToHost:
+            return notConnectedMessage
+        default:
+            return sendFailedPrefix + error.localizedDescription
+        }
+    }
+
     static func tooLargeMessage(size: Int) -> String {
         "The command is too large to send remotely (\(size) of \(maxPayloadBytes) bytes)."
     }
@@ -63,13 +83,13 @@ enum APNSDelivery {
 
         URLSession.shared.dataTask(with: request) { data, response, error in
             if let error {
-                let errorMessage = "Failed to send push notification: \(error.localizedDescription)"
+                let errorMessage = message(for: error)
                 LogManager.shared.log(category: .apns, message: errorMessage)
                 completion(false, errorMessage)
                 return
             }
             guard let httpResponse = response as? HTTPURLResponse else {
-                let errorMessage = "Failed to get a valid HTTP response."
+                let errorMessage = noResponseMessage
                 LogManager.shared.log(category: .apns, message: errorMessage)
                 completion(false, errorMessage)
                 return

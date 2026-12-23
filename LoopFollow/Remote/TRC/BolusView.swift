@@ -6,13 +6,14 @@ import LocalAuthentication
 import SwiftUI
 
 struct BolusView: View {
-    @Environment(\.presentationMode) private var presentationMode
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var bolusAmount = HKQuantity(unit: .internationalUnit(), doubleValue: 0.0)
     @ObservedObject private var maxBolus = Storage.shared.maxBolus
     @ObservedObject private var bolusIncrement = Storage.shared.bolusIncrement
 
     @ObservedObject private var quickPickBoluses = QuickPickBolusesManager.shared
+    @ObservedObject private var lastBolus = Storage.shared.remoteBolusStatus
 
     @FocusState private var bolusFieldIsFocused: Bool
     @State private var showAlert = false
@@ -27,7 +28,6 @@ struct BolusView: View {
 
     enum AlertType {
         case confirmBolus
-        case statusSuccess
         case statusFailure
         case validation
         case oldCalculationWarning
@@ -66,6 +66,14 @@ struct BolusView: View {
         NavigationView {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 Form {
+                    if let status = lastBolus.value, context.date.timeIntervalSince(status.sentAt) < RemoteBolusStatus.displayDuration {
+                        RemoteBolusStatusSection(
+                            status: status,
+                            now: context.date,
+                            appearsInNightscout: RemoteBolusTracker.shared.appearsInNightscout(status)
+                        )
+                    }
+
                     recommendedBlocks(now: context.date)
 
                     if !quickPickBoluses.quickPickBoluses.isEmpty {
@@ -149,6 +157,10 @@ struct BolusView: View {
                     stepIncrement: stepU,
                     maxBolus: maxBolus.value.doubleValue(for: .internationalUnit())
                 )
+                RemoteBolusTracker.shared.collectDeliveredReplies()
+            }
+            .onChange(of: scenePhase) { phase in
+                if phase == .active { RemoteBolusTracker.shared.collectDeliveredReplies() }
             }
             .alert(isPresented: $showAlert) {
                 switch alertType {
@@ -179,17 +191,9 @@ struct BolusView: View {
                         }),
                         secondaryButton: .cancel()
                     )
-                case .statusSuccess:
-                    return Alert(
-                        title: Text("Command Sent"),
-                        message: Text(statusMessage ?? ""),
-                        dismissButton: .default(Text("OK"), action: {
-                            presentationMode.wrappedValue.dismiss()
-                        })
-                    )
                 case .statusFailure:
                     return Alert(
-                        title: Text("Status"),
+                        title: Text("Bolus Not Sent"),
                         message: Text(statusMessage ?? ""),
                         dismissButton: .default(Text("OK"))
                     )
@@ -323,22 +327,25 @@ struct BolusView: View {
                     if sentUnits > 0 {
                         QuickPickBolusesManager.shared.recordBolus(units: sentUnits)
                     }
-                    statusMessage = RemoteCommandMessage.sent
                     LogManager.shared.log(
                         category: .apns,
                         message: "sendBolusPushNotification succeeded - Bolus: \(InsulinFormatter.shared.string(bolusAmount)) U"
                     )
                     bolusAmount = HKQuantity(unit: .internationalUnit(), doubleValue: 0.0)
-                    alertType = .statusSuccess
                 } else {
-                    statusMessage = errorMessage ?? "Failed to send bolus command."
                     LogManager.shared.log(
                         category: .apns,
                         message: "sendBolusPushNotification failed with error: \(errorMessage ?? "unknown error")"
                     )
-                    alertType = .statusFailure
+                    if APNSDelivery.mayHaveBeenSent(despite: errorMessage) {
+                        // The status section says it may have gone through; the amount is cleared so it is not resent by reflex.
+                        bolusAmount = HKQuantity(unit: .internationalUnit(), doubleValue: 0.0)
+                    } else {
+                        statusMessage = errorMessage
+                        alertType = .statusFailure
+                        showAlert = true
+                    }
                 }
-                showAlert = true
             }
         }
     }

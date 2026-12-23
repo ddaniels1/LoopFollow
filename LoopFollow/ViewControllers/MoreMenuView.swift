@@ -118,6 +118,7 @@ struct MoreMenuView: View {
         // Build Information
         Section("Build Information") {
             buildInfoRow(title: "Version", value: currentVersion, color: versionTint)
+            buildInfoRow(title: "Olivia version", value: OliviaVersion.current, color: .secondary)
             buildInfoRow(title: "Latest version", value: latestVersion ?? "Fetching…", color: .secondary)
 
             let build = BuildDetails.default

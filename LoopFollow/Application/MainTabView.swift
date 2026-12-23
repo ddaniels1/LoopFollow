@@ -34,6 +34,7 @@ struct MainTabView: View {
             tabView
         }
         .animation(.easeInOut(duration: 0.25), value: activeBanner.value)
+        .overlay { SplashOverlay() }
     }
 
     private var tabView: some View {

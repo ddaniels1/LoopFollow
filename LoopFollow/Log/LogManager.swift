@@ -140,6 +140,7 @@ class LogManager {
             // Assemble header information
             var headerLines = [String]()
             headerLines.append("LoopFollow Version: \(version)")
+            headerLines.append("Olivia Version: \(OliviaVersion.current)")
             if !isMacApp, !isSimulatorBuild {
                 headerLines.append("\(expirationHeaderString): \(expiration)")
             }

@@ -56,13 +56,21 @@ class PushNotificationManager {
 
     func sendBolusPushNotification(bolusAmount: HKQuantity, origin: RemoteCommandOrigin, completion: @escaping (Bool, String?) -> Void) {
         let bolusAmountDecimal = Decimal(bolusAmount.doubleValue(for: .internationalUnit()))
+        let units = bolusAmount.doubleValue(for: .internationalUnit())
+        let commandID = UUID().uuidString
+        let returnNotification = ReturnNotificationInfo.loopFollow()
         let payload = Self.bolusPayload(
             user: user,
             bolusAmount: bolusAmountDecimal,
             knownThroughID: origin.knownThroughID,
-            returnNotification: ReturnNotificationInfo.loopFollow()
+            returnNotification: returnNotification,
+            commandID: commandID
         )
-        sendEncryptedCommand(payload: payload, completion: RemoteCommandRefresh.following(.bolus(units: bolusAmount.doubleValue(for: .internationalUnit())), completion))
+        RemoteBolusTracker.shared.begin(commandID: commandID, units: units, expectsReply: returnNotification != nil)
+        sendEncryptedCommand(payload: payload, completion: RemoteCommandRefresh.following(.bolus(units: units)) { success, error in
+            RemoteBolusTracker.shared.finishSend(commandID: commandID, success: success, error: error)
+            completion(success, error)
+        })
     }
 
     func sendTempTargetPushNotification(target: HKQuantity, duration: HKQuantity, completion: @escaping (Bool, String?) -> Void) {

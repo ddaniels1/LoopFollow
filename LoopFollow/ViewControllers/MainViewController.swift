@@ -790,6 +790,8 @@ class MainViewController: UIViewController, UNUserNotificationCenterDelegate {
             Storage.shared.migrateStep11()
             Storage.shared.migrationStep.value = 11
         }
+
+        Storage.shared.moveRemoteToTabBarOnce()
     }
 
     @objc func appDidBecomeActive() {
