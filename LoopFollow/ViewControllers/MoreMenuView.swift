@@ -119,6 +119,9 @@ struct MoreMenuView: View {
         Section("Build Information") {
             buildInfoRow(title: "Version", value: currentVersion, color: versionTint)
             buildInfoRow(title: "Olivia version", value: OliviaVersion.current, color: .secondary)
+            FullRowButton(showsChevron: true) { pendingRoute = .oliviaVersionNotes } label: {
+                Text("Olivia version notes")
+            }
             buildInfoRow(title: "Latest version", value: latestVersion ?? "Fetching…", color: .secondary)
 
             let build = BuildDetails.default
@@ -423,6 +426,7 @@ enum MenuRoute: Hashable {
     case treatments
     case stats
     case log
+    case oliviaVersionNotes
 
     init(_ item: TabItem) {
         switch item {
@@ -447,6 +451,7 @@ enum MenuRoute: Hashable {
         case .treatments: TreatmentsView()
         case .stats: AggregatedStatsContentView(mainViewController: MainViewController.shared)
         case .log: LogView()
+        case .oliviaVersionNotes: OliviaVersionNotesView()
         }
     }
 }
