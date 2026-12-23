@@ -6,6 +6,7 @@ import LocalAuthentication
 import SwiftUI
 
 struct BolusView: View {
+    @EnvironmentObject private var screens: TrioRemoteControlViewModel
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var bolusAmount = HKQuantity(unit: .internationalUnit(), doubleValue: 0.0)
@@ -63,7 +64,7 @@ struct BolusView: View {
     // MARK: - View
 
     var body: some View {
-        NavigationView {
+        Group {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 Form {
                     if let status = lastBolus.value, context.date.timeIntervalSince(status.sentAt) < RemoteBolusStatus.displayDuration {
@@ -152,6 +153,7 @@ struct BolusView: View {
                 .navigationBarTitleDisplayMode(.inline)
             }
             .remoteCommandOrigin($origin)
+            .onChange(of: isLoading) { screens.isSending = $0 }
             .onAppear {
                 quickPickBoluses.refresh(
                     stepIncrement: stepU,
@@ -331,7 +333,7 @@ struct BolusView: View {
                         category: .apns,
                         message: "sendBolusPushNotification succeeded - Bolus: \(InsulinFormatter.shared.string(bolusAmount)) U"
                     )
-                    bolusAmount = HKQuantity(unit: .internationalUnit(), doubleValue: 0.0)
+                    startNextBolus()
                 } else {
                     LogManager.shared.log(
                         category: .apns,
@@ -339,7 +341,7 @@ struct BolusView: View {
                     )
                     if APNSDelivery.mayHaveBeenSent(despite: errorMessage) {
                         // The status section says it may have gone through; the amount is cleared so it is not resent by reflex.
-                        bolusAmount = HKQuantity(unit: .internationalUnit(), doubleValue: 0.0)
+                        startNextBolus()
                     } else {
                         statusMessage = errorMessage
                         alertType = .statusFailure
@@ -348,6 +350,12 @@ struct BolusView: View {
                 }
             }
         }
+    }
+
+    /// Empties the screen for another bolus, as if it had just been opened.
+    private func startNextBolus() {
+        bolusAmount = HKQuantity(unit: .internationalUnit(), doubleValue: 0.0)
+        origin = .phoneScreenAppeared()
     }
 
     private func handleValidationError(_ message: String) {

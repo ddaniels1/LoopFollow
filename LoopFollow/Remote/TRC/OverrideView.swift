@@ -5,7 +5,7 @@ import HealthKit
 import SwiftUI
 
 struct OverrideView: View {
-    @Environment(\.presentationMode) private var presentationMode
+    @EnvironmentObject private var screens: TrioRemoteControlViewModel
     private let pushNotificationManager = PushNotificationManager()
 
     @ObservedObject var device = Storage.shared.device
@@ -34,7 +34,7 @@ struct OverrideView: View {
     }
 
     var body: some View {
-        NavigationView {
+        Group {
             VStack {
                 if device.value != "Trio" {
                     ErrorMessageView(
@@ -122,6 +122,7 @@ struct OverrideView: View {
                 }
             }
             .navigationTitle("Overrides")
+            .onChange(of: isLoading) { screens.isSending = $0 }
             .navigationBarTitleDisplayMode(.inline)
             .alert(isPresented: $showAlert) {
                 switch alertType {
@@ -150,7 +151,7 @@ struct OverrideView: View {
                         title: Text("Command Sent"),
                         message: Text(statusMessage ?? ""),
                         dismissButton: .default(Text("OK"), action: {
-                            presentationMode.wrappedValue.dismiss()
+                            screens.finish()
                         })
                     )
                 case .statusFailure:

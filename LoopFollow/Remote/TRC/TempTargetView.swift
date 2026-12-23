@@ -5,7 +5,7 @@ import HealthKit
 import SwiftUI
 
 struct TempTargetView: View {
-    @Environment(\.presentationMode) private var presentationMode
+    @EnvironmentObject private var screens: TrioRemoteControlViewModel
     private let pushNotificationManager = PushNotificationManager()
 
     @ObservedObject var device = Storage.shared.device
@@ -36,7 +36,7 @@ struct TempTargetView: View {
     }
 
     var body: some View {
-        NavigationView {
+        Group {
             VStack {
                 if device.value != "Trio" {
                     ErrorMessageView(
@@ -174,7 +174,8 @@ struct TempTargetView: View {
                     }
                 }
             }
-            .navigationTitle("Remote")
+            .navigationTitle("Temp Target")
+            .onChange(of: isLoading) { screens.isSending = $0 }
             .navigationBarTitleDisplayMode(.inline)
             .alert(isPresented: $showAlert) {
                 switch alertType {
@@ -192,7 +193,7 @@ struct TempTargetView: View {
                         title: Text("Command Sent"),
                         message: Text(statusMessage ?? ""),
                         dismissButton: .default(Text("OK"), action: {
-                            presentationMode.wrappedValue.dismiss()
+                            screens.finish()
                         })
                     )
                 case .statusFailure:

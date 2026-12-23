@@ -6,7 +6,7 @@ import LocalAuthentication
 import SwiftUI
 
 struct MealView: View {
-    @Environment(\.presentationMode) private var presentationMode
+    @EnvironmentObject private var screens: TrioRemoteControlViewModel
     @State private var carbs = HKQuantity(unit: .gram(), doubleValue: 0.0)
     @State private var protein = HKQuantity(unit: .gram(), doubleValue: 0.0)
     @State private var fat = HKQuantity(unit: .gram(), doubleValue: 0.0)
@@ -46,7 +46,7 @@ struct MealView: View {
     }
 
     var body: some View {
-        NavigationView {
+        Group {
             VStack {
                 Form {
                     if !quickPickMeals.quickPickMeals.isEmpty {
@@ -190,6 +190,7 @@ struct MealView: View {
                 .navigationBarTitleDisplayMode(.inline)
             }
             .remoteCommandOrigin($origin)
+            .onChange(of: isLoading) { screens.isSending = $0 }
             .onAppear {
                 selectedTime = nil
                 isScheduling = false
@@ -280,7 +281,7 @@ struct MealView: View {
                         title: Text("Command Sent"),
                         message: Text(statusMessage ?? ""),
                         dismissButton: .default(Text("OK"), action: {
-                            presentationMode.wrappedValue.dismiss()
+                            screens.finish()
                         })
                     )
                 case .statusFailure:

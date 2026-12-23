@@ -3,34 +3,104 @@
 
 import SwiftUI
 
+/// One Trio command screen at a time, with buttons for the others below it.
 struct TrioRemoteControlView: View {
     @ObservedObject var viewModel: TrioRemoteControlViewModel
     @ObservedObject private var activeOverrideNote = Observable.shared.override
     @ObservedObject private var activeTempTarget = Observable.shared.tempTarget
     @ObservedObject private var remoteCommands = Storage.shared.remoteCommands
-    @Environment(\.presentationMode) var presentationMode
+    @State private var keyboardIsVisible = false
 
     var body: some View {
-        VStack {
-            let columns = [
-                GridItem(.flexible(), spacing: 16),
-                GridItem(.flexible(), spacing: 16),
-            ]
-
-            LazyVGrid(columns: columns, spacing: 16) {
-                CommandButtonView(command: "Meal", iconName: "fork.knife", destination: MealView())
-                CommandButtonView(command: "Bolus", iconName: "syringe", destination: BolusView())
-                CommandButtonView(command: "Temp Target", iconName: "scope", destination: TempTargetView(), isActive: activeTempTarget.value != nil)
-                CommandButtonView(command: "Overrides", iconName: "slider.horizontal.3", destination: OverrideView(), isActive: activeOverrideNote.value != nil)
-                if ProfileRemote.trio.supportsAny(in: remoteCommands.value) {
-                    CommandButtonView(command: "Profiles", iconName: "arrow.triangle.2.circlepath", destination: TherapyProfilesView(remote: .trio))
+        currentScreen
+            .id(viewModel.opening)
+            .environmentObject(viewModel)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !keyboardIsVisible {
+                    switcher
                 }
             }
-            .padding(.horizontal)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                keyboardIsVisible = true
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                keyboardIsVisible = false
+            }
+            .navigationBarTitleDisplayMode(.inline)
+    }
 
-            Spacer()
+    @ViewBuilder
+    private var currentScreen: some View {
+        switch viewModel.screen {
+        case .bolus: BolusView()
+        case .meal: MealView()
+        case .tempTarget: TempTargetView()
+        case .overrides: OverrideView()
         }
-        .navigationBarTitle("Trio Remote Control", displayMode: .inline)
+    }
+
+    private var switcher: some View {
+        HStack(spacing: 10) {
+            ForEach(viewModel.screen.others) { screen in
+                Button {
+                    viewModel.open(screen)
+                } label: {
+                    RemoteScreenButtonLabel(title: screen.title, icon: screen.icon, isActive: isActive(screen))
+                }
+            }
+            if ProfileRemote.trio.supportsAny(in: remoteCommands.value) {
+                NavigationLink(destination: TherapyProfilesView(remote: .trio)) {
+                    RemoteScreenButtonLabel(title: "Profiles", icon: "arrow.triangle.2.circlepath", isActive: false)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(viewModel.isSending)
+        .opacity(viewModel.isSending ? 0.5 : 1)
+        .padding(.horizontal)
+        .padding(.vertical, 10)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private func isActive(_ screen: TrioRemoteScreen) -> Bool {
+        switch screen {
+        case .bolus, .meal: return false
+        case .tempTarget: return activeTempTarget.value != nil
+        case .overrides: return activeOverrideNote.value != nil
+        }
+    }
+}
+
+private struct RemoteScreenButtonLabel: View {
+    let title: String
+    let icon: String
+    /// Outlined in green while the corresponding override or temp target is active.
+    let isActive: Bool
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: icon)
+                .font(.title2)
+                .frame(height: 26)
+            Text(title)
+                .font(.footnote.weight(.medium))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, minHeight: 64)
+        .foregroundColor(.accentColor)
+        .background(Color.accentColor.opacity(0.15))
+        .cornerRadius(10)
+        .overlay {
+            if isActive {
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(Color.green, lineWidth: 2.5)
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(isActive ? "Active" : "")
     }
 }
 

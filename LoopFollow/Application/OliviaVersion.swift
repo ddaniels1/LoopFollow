@@ -31,6 +31,18 @@ enum OliviaVersion {
     /// Newest first.
     static let releases: [Release] = [
         Release(
+            version: "1.1",
+            date: "December 22, 2026",
+            loopFollowVersion: "9.0.0",
+            features: [
+                Feature(
+                    title: "Remote opens on Bolus",
+                    detail: "Remote goes straight to the bolus screen. Buttons at the bottom switch between Bolus, Meal, Temp Target and Overrides. Each screen starts empty when you open it.",
+                    icon: "syringe"
+                ),
+            ]
+        ),
+        Release(
             version: "1.0",
             date: "December 22, 2026",
             loopFollowVersion: "9.0.0",

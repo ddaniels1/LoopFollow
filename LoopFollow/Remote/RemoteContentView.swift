@@ -6,6 +6,7 @@ import SwiftUI
 struct RemoteContentView: View {
     @ObservedObject private var device = Storage.shared.device
     @ObservedObject private var remoteType = Storage.shared.remoteType
+    @StateObject private var trioScreens = TrioRemoteControlViewModel()
     private let embedsInNavigationStack: Bool
 
     init(embedsInNavigationStack: Bool = true) {
@@ -13,6 +14,13 @@ struct RemoteContentView: View {
     }
 
     var body: some View {
+        container
+            .onAppear { trioScreens.remoteAppeared() }
+            .onDisappear { trioScreens.remoteDisappeared() }
+    }
+
+    @ViewBuilder
+    private var container: some View {
         if embedsInNavigationStack {
             NavigationStack {
                 content
@@ -27,7 +35,7 @@ struct RemoteContentView: View {
         switch remoteType.value {
         case .trc:
             if device.value == "Trio" {
-                TrioRemoteControlView(viewModel: TrioRemoteControlViewModel())
+                TrioRemoteControlView(viewModel: trioScreens)
             } else {
                 Text("Trio Remote Control is only supported for 'Trio'")
             }
